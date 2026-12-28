@@ -1,0 +1,56 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>INBOX</title>
+<style>body{max-width:760px;margin:auto;padding:16px;background:#090B10;color:#EEF2F8;font:14px/1.5 "Segoe UI",sans-serif}
+input,button{font:inherit;background:#171D28;color:inherit;border:1px solid #252D3B;border-radius:8px;padding:9px 12px;margin:4px 4px 4px 0}
+button{cursor:pointer}button:hover{border-color:#A5F36B}pre{background:#11151D;padding:14px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+iframe{width:100%;height:420px;background:#fff;border:0;border-radius:8px}[hidden]{display:none}</style>
+<h1>INBOX</h1>
+<div id="login"><input id="l" placeholder="adres e-mail"><input id="p" type="password" placeholder="hasło"><button id="in">Zaloguj</button></div>
+<button id="out" hidden>Wyloguj</button><p id="st" role="status"></p>
+<div id="admin" hidden><button id="new">Nowy email</button><button id="all">Historia</button><div id="acc"></div></div>
+<div id="mail" hidden><button id="ref">Odśwież</button><div id="list"></div><h3 id="sub"></h3><div id="body"></div></div>
+<script>
+const $=id=>document.getElementById(id), say=t=>$('st').textContent=t;
+const btn=(t,f)=>Object.assign(document.createElement('button'),{textContent:t,onclick:f});
+const post=(u,d={})=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+const copy=t=>navigator.clipboard.writeText(t).then(()=>say('Skopiowano.'));
+const GEN=location.pathname==='/gen';
+if(GEN){$('l').value='admin';$('l').hidden=true}
+function enter(user){
+  if(GEN!==(user==='admin'))return say(GEN?'Podaj hasło admina.':'Ta strona służy tylko do skrzynek.');
+  $('login').hidden=true;$('out').hidden=false;say(user);
+  if(GEN){$('admin').hidden=false;$('new').click()}else{$('mail').hidden=false;list()}
+}
+let timer;
+async function get(u,done){
+  clearTimeout(timer);
+  const r=await fetch(u),d=await r.json();
+  if(r.status===429){say('Limit API, czekam '+d.wait+' s');timer=setTimeout(()=>get(u,done),d.wait*1000);return}
+  if(!r.ok)return say(r.status===401?'Sesja wygasła, odśwież stronę.':'Błąd połączenia.');
+  say('');done(d);
+}
+const list=()=>get('/list',d=>$('list').replaceChildren(...(d.messages.length?d.messages.map(m=>btn(m.from+': '+m.subject,()=>open(m.id))):['Brak wiadomości.'])));
+const open=id=>get('/msg?id='+encodeURIComponent(id),m=>{
+  $('sub').textContent=m.subject;
+  let el=document.createElement('pre');el.textContent=m.body.text||'';
+  if(m.body.html){el=document.createElement('iframe');el.sandbox='allow-popups allow-popups-to-escape-sandbox';
+    el.srcdoc=`<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><base target="_blank">`+m.body.html}
+  $('body').replaceChildren(el);
+});
+function card(a){
+  const d=document.createElement('div'),pre=document.createElement('pre'),row=document.createElement('div');
+  pre.textContent=`${a.address}\nhasło: ${a.password}\nkod: ${a.code}\nELO: ${a.elo||'-'}`;
+  const choose=line=>row.replaceChildren('Wybierz ELO: ',...['100-500','501-1000','1001-1500','1501-2000','2001+'].map(elo=>btn(elo,async()=>{
+    const r=await (await post('/elo',{code:a.code,elo})).json();
+    a.elo=elo;d.replaceWith(card(a));copy(line?r.line:r.text);
+  })));
+  d.append(pre,btn('Kopiuj preset',()=>choose(false)),btn('Kopiuj w jednej linii (::)',()=>choose(true)),row);
+  return d;
+}
+$('in').onclick=async()=>{const r=await post('/login',{login:$('l').value,password:$('p').value});
+  r.ok?enter((await r.json()).user):say(r.status===429?'Za dużo prób, poczekaj minutę.':'Zły login lub hasło.')};
+$('out').onclick=async()=>{await post('/logout');location.reload()};
+$('new').onclick=async()=>$('acc').prepend(card(await (await post('/gen')).json()));
+$('all').onclick=async()=>$('acc').replaceChildren(...(await (await post('/all')).json()).map(card));
+$('ref').onclick=list;
+fetch('/me').then(r=>r.ok&&r.json().then(d=>enter(d.user)));
+</script></html>
