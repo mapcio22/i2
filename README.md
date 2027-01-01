@@ -3,9 +3,14 @@
 Poczta → Cloudflare catch-all → `worker.js` → `POST /api/ingest` → PostgreSQL.
 
 ## 1. Aplikacja (EthioDeploy)
-- Build: `pip install -r requirements.txt`, start: `python launcher.py`, dodaj PostgreSQL.
-- Ustaw zmienne z `.env.example` (część "Aplikacja"). Sekret: `python -c "import secrets;print(secrets.token_urlsafe(32))"`.
-- Panel admina: `/gen`, skrzynka: `/`.
+1. Wrzuć pliki do repozytorium GitHub tak, żeby `requirements.txt` i `launcher.py` były w głównym katalogu.
+2. W EthioDeploy: New Project → wybierz repo, dodaj addon PostgreSQL (`DATABASE_URL` ustawi się sam).
+3. Settings → Build → Start command: `python launcher.py`. Build command zostaw domyślny.
+4. Zmienne: `ADMIN_PASSWORD`, `INBOX_INGEST_SECRET`, opcjonalnie `DISCORD_TOKEN`, `DISCORD_ADMIN_IDS`.
+5. Panel admina: `/gen`, skrzynka: `/`.
+
+Plan Free usypia aplikację po 30 minutach bez ruchu; bot Discord jest wtedy offline. Na stałe potrzebny jest plan Pro.
+Jeśli adres aplikacji jest inny niż `i2.ethiodeploy.app`, zmień `PUBLIC_URL` i `INBOX_URL` w `wrangler.toml`.
 
 ## 2. Worker (na swoim komputerze, Node.js)
 1. Token Cloudflare: szablon "Edit Cloudflare Workers", ograniczony do Twojego konta i strefy.

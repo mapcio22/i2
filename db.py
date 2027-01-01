@@ -23,7 +23,7 @@ WORDS = 'Tiger River Stone Cloud Falcon Maple Shadow Rocket Silver Forest Panda 
 
 
 def q(sql, *args):
-    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row, client_encoding='utf8') as conn:
         cur = conn.execute(sql.replace('?', '%s'), args)
         return cur.fetchall() if cur.description else []
 
