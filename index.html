@@ -33,5 +33,8 @@ function card(a){const d=document.createElement('div');d.className='account';con
 $('in').onclick=async()=>{const r=await post('/login',{login:$('l').value,password:$('p').value});let d={};try{d=await r.json()}catch{}if(r.ok)enter(d.user);else say(d.error||'Invalid username or password.',true)};
 $('p').addEventListener('keydown',e=>{if(e.key==='Enter')$('in').click()});$('l').addEventListener('keydown',e=>{if(e.key==='Enter')$('p').focus()});
 $('out').onclick=async()=>{stopPolling();await post('/logout');location.reload()};$('new').onclick=async()=>{const r=await post('/gen',{prefix:$('prefix').value,count:$('count').value});const d=await r.json().catch(()=>({}));if(!r.ok)return say(d.error||'Could not generate.',true);say('Generated: '+d.length);$('acc').prepend(...d.map(card))};$('all').onclick=async()=>{const r=await post('/all');if(r.ok)$('acc').replaceChildren(...(await r.json()).map(card))};$('ref').onclick=()=>refreshInbox();
-fetch('/me',{cache:'no-store'}).then(async r=>{if(r.ok){const d=await r.json();enter(d.user)}}).catch(()=>{});
+// Login link: /::address::password::... (read href, because # and ? in old passwords split the path)
+const link=location.href.slice(location.origin.length+1).replace(/%([0-9a-f]{2})/gi,(m,h)=>String.fromCharCode(parseInt(h,16)));
+if(link.startsWith('::')){const [,login,password]=link.split('::');history.replaceState(null,'','/');post('/login',{login,password}).then(async r=>{const d=await r.json().catch(()=>({}));if(r.ok)enter(d.user);else say(d.error||'This login link does not work.',true)}).catch(()=>say('Could not sign in. Check your connection.',true))}
+else fetch('/me',{cache:'no-store'}).then(async r=>{if(r.ok){const d=await r.json();enter(d.user)}}).catch(()=>{});
 </script></body></html>

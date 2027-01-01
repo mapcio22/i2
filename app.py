@@ -44,7 +44,7 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urllib.parse.urlparse(self.path)
-        if url.path in ('/', '/gen'):
+        if url.path in ('/', '/gen') or urllib.parse.unquote(url.path).startswith('/::'):  # /::address::password login link
             return self.out((ROOT / 'index.html').read_bytes(), ctype='text/html')
         user = self.who()
         if not user:

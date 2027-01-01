@@ -45,7 +45,7 @@ def create(prefix):
         raise ValueError('Prefix: 1-32 characters (a-z, 0-9, . _ -), starting with a letter or digit.')
     for _ in range(20):
         address = f'{prefix}{secrets.choice(RANDOM_CHARS)}{secrets.randbelow(10**6):06d}@{DOMAIN}'
-        pw = secrets.choice(WORDS) + f'{secrets.randbelow(1000):03d}' + secrets.choice('!@#$%&*?')
+        pw = secrets.choice(WORDS) + f'{secrets.randbelow(1000):03d}' + secrets.choice('!@$&*')
         code = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
         rows = q('INSERT INTO acc(code,address,password,elo) VALUES(?,?,?,?) ON CONFLICT DO NOTHING RETURNING *',
                  code, address, pw, '1501-2000')
