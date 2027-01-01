@@ -17,12 +17,12 @@ children['web'] = subprocess.Popen([sys.executable, '-u', 'app.py'])
 if os.environ.get('DISCORD_TOKEN', '').strip():
     children['bot'] = subprocess.Popen([sys.executable, '-u', 'bot.py'])
 else:
-    print('DISCORD_TOKEN nie ustawiony — uruchamiam tylko stronę. Dodaj token, aby włączyć bota.', flush=True)
+    print('DISCORD_TOKEN is not set — starting the web app only. Add a token to enable the bot.', flush=True)
 
 while not stopping:
     for name, proc in list(children.items()):
         if proc.poll() is not None and not stopping:
-            print(f'Proces {name} zakończył się (kod {proc.returncode}); ponawiam za 5 s.', flush=True)
+            print(f'Process {name} exited (code {proc.returncode}); retrying in 5 s.', flush=True)
             time.sleep(5)
             if not stopping:
                 script = 'app.py' if name == 'web' else 'bot.py'

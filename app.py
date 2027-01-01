@@ -9,7 +9,7 @@ API_KEY = os.environ.get('CATCHMAIL_API_KEY', '').strip()
 MIN_INTERVAL = max(1.0, float(os.environ.get('CATCHMAIL_MIN_INTERVAL', '20.5' if not API_KEY else '2.0')))
 CACHE_TTL = max(1.0, float(os.environ.get('CATCHMAIL_CACHE_TTL', '4')))
 if len(CFG['admin_password']) < 12:
-    raise SystemExit('Ustaw ADMIN_PASSWORD (minimum 12 znaków) w zmiennych środowiskowych usługi.')
+    raise SystemExit('Set ADMIN_PASSWORD (at least 12 characters) in the service environment.')
 
 sessions, fails, cache = {}, {}, {}
 lock = threading.Lock()
@@ -49,9 +49,9 @@ def catch(path):
             return 429, {'wait': max(1, retry)}
         if exc.code == 404:
             return 404, {}
-        return 502, {'error': 'Catchmail zwrócił błąd HTTP ' + str(exc.code)}
+        return 502, {'error': 'Catchmail returned HTTP error ' + str(exc.code)}
     except (OSError, ValueError, TimeoutError):
-        return 502, {'error': 'Nie udało się połączyć z Catchmail.'}
+        return 502, {'error': 'Could not connect to Catchmail.'}
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -100,7 +100,7 @@ class H(http.server.BaseHTTPRequestHandler):
         elif url.path == '/msg':
             mid = urllib.parse.parse_qs(url.query).get('id', [''])[0]
             if not mid or len(mid) > 200:
-                return self.out({'error': 'Nieprawidłowy identyfikator wiadomości.'}, 400)
+                return self.out({'error': 'Invalid message ID.'}, 400)
             mid = urllib.parse.quote(mid, safe='')
             code, data = catch(f'message/{mid}?mailbox={mailbox}')
         else:
@@ -110,20 +110,20 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         data = self.read_json()
         if data is None:
-            return self.out({'error': 'Nieprawidłowe dane JSON.'}, 400)
+            return self.out({'error': 'Invalid JSON data.'}, 400)
         if self.path == '/login':
             forwarded = self.headers.get('X-Forwarded-For', '')
             ip = (forwarded.split(',')[0].strip() if forwarded else self.client_address[0])[:80]
             now = time.time()
             recent = fails[ip] = [t for t in fails.get(ip, []) if now - t < 60]
             if len(recent) >= 5:
-                return self.out({'error': 'Za dużo prób logowania.'}, 429)
+                return self.out({'error': 'Too many login attempts.'}, 429)
             login = str(data.get('login', '')).strip().lower()[:254]
             password = str(data.get('password', ''))[:512]
             real = CFG['admin_password'] if login == 'admin' else next((r['password'] for r in q('SELECT password FROM acc WHERE address=?', login)), None)
             if real is None or not secrets.compare_digest(str(real).encode(), password.encode()):
                 recent.append(now)
-                return self.out({'error': 'Nieprawidłowy login lub hasło.'}, 401)
+                return self.out({'error': 'Invalid username or password.'}, 401)
             sid = secrets.token_urlsafe(32)
             sessions[sid] = login
             return self.out({'user': login}, cookie=sid)

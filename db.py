@@ -6,7 +6,7 @@ from psycopg.rows import dict_row
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
 if not DATABASE_URL:
-    raise RuntimeError('Brak DATABASE_URL. Dodaj PostgreSQL i zmienną DATABASE_URL w ustawieniach usługi.')
+    raise RuntimeError('DATABASE_URL is missing. Add PostgreSQL and set DATABASE_URL in the service environment.')
 
 DOMAIN = os.environ.get('DOMAIN', '123.info.pl').strip()
 CFG = {
@@ -40,11 +40,11 @@ def create():
     pw = secrets.choice(WORDS) + f'{secrets.randbelow(1000):03d}' + secrets.choice('!@#$%&*?')
     name = 'user' + ''.join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(6))
     code = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
-    q('INSERT INTO acc(code,address,password,elo) VALUES(?,?,?,NULL)', code, f'{name}@{DOMAIN}', pw)
+    q('INSERT INTO acc(code,address,password,elo) VALUES(?,?,?,?)', code, f'{name}@{DOMAIN}', pw, '1501-2000')
     return q('SELECT * FROM acc WHERE code=?', code)[0]
 
 
 def preset(a, line=False):
-    f = [('email', DOMAIN), ('email addres', a['address']), ('email password', a['password']),
+    f = [('email', 'https://i2.ethiodeploy.app/'), ('email address', a['address']), ('email password', a['password']),
          ('password', a['password']), ('ELO', a['elo'] or '-'), ('code', a['code'])]
     return '::'.join(v for _, v in f) if line else '\n'.join(f'{k}: {v}' for k, v in f)

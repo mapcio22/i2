@@ -3,17 +3,17 @@ from discord import app_commands
 from db import *
 
 if not CFG['discord_token']:
-    raise SystemExit('Brak DISCORD_TOKEN w zmiennych środowiskowych.')
+    raise SystemExit('DISCORD_TOKEN is missing from the environment.')
 
 bot = discord.Client(intents=discord.Intents.default())
 tree = app_commands.CommandTree(bot)
 
 async def reply(i, rows, line, page=1):
     if i.user.id not in [int(x) for x in CFG['discord_admin_ids']]:
-        return await i.response.send_message('Brak dostępu.', ephemeral=True)
+        return await i.response.send_message('Access denied.', ephemeral=True)
     chunk = rows[(page - 1) * 8:page * 8]
     if not chunk: return await i.response.send_message('Nic nie znaleziono.', ephemeral=True)
-    await i.response.send_message(f'Wyników: {len(rows)}, strona {page}', ephemeral=True)
+    await i.response.send_message(f'Results: {len(rows)}, page {page}', ephemeral=True)
     for r in chunk:
         await i.followup.send(f'```\n{preset(r, line)}\n```', ephemeral=True)
 
@@ -29,6 +29,6 @@ async def elo(i: discord.Interaction, przedzial: app_commands.Choice[str], jedna
 @bot.event
 async def on_ready():
     await tree.sync()
-    print('Bot działa:', bot.user, flush=True)
+    print('Bot is running:', bot.user, flush=True)
 
 bot.run(CFG['discord_token'])
