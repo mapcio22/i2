@@ -1,5 +1,12 @@
 import os, signal, subprocess, sys, time
 
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+if os.path.exists('.env'):
+    for row in open('.env', encoding='utf-8-sig'):
+        key, sep, value = row.strip().partition('=')
+        if sep and not key.startswith('#') and value:
+            os.environ.setdefault(key.strip(), value.strip().strip('"'))
+
 children = {}
 stopping = False
 

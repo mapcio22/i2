@@ -1,0 +1,9 @@
+name = "inbox-email"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+INBOX_URL = "https://i2.ethiodeploy.app/api/ingest"
+
+[observability]
+enabled = true
